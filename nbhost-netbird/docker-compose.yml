@@ -9,7 +9,7 @@ services:
   # Official NetBird client, kernel mode, on the host network (like Umbrel's Tailscale app).
   # To update: change the version below and in umbrel-app.yml (or run the "Update NetBird" GitHub Action).
   app:
-    image: ghcr.io/netbirdio/netbird:0.85.0
+    image: ghcr.io/netbirdio/netbird:0.85.0@sha256:a67bb1e44ef35c52ebf984559f7b273fbb19cdd299168817637adcd14869df5d
     restart: on-failure
     network_mode: host
     cap_add:
