@@ -1,0 +1,30 @@
+manifestVersion: 1
+id: nbhost-netbird
+name: NetBird (host)
+tagline: Puts umbrelOS itself on your NetBird network
+icon: https://getumbrel.github.io/umbrel-apps-gallery/netbird/icon.svg
+category: networking
+version: "0.85.0"
+port: 8478
+description: >-
+  Runs the official NetBird client in kernel mode with host networking, the
+  same way Umbrel's Tailscale app works. umbrelOS gets a real wt0 interface,
+  so the Umbrel itself can reach your other NetBird devices, and they can
+  reach it.
+
+
+  Register it with a setup key (see the README in this app store's repo).
+  The app page shows the output of "netbird status".
+developer: NetBird
+website: https://netbird.io
+submitter: Personal app store
+submission: https://github.com/netbirdio/netbird
+repo: https://github.com/netbirdio/netbird
+support: https://github.com/netbirdio/netbird/issues
+gallery: []
+releaseNotes: >-
+  NetBird 0.85.0.
+dependencies: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""

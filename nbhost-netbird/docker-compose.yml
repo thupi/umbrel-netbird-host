@@ -1,0 +1,52 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: nbhost-netbird_web_1
+      APP_PORT: 80
+
+  # Official NetBird client, kernel mode, on the host network (like Umbrel's Tailscale app).
+  # To update: change the version below and in umbrel-app.yml (or run the "Update NetBird" GitHub Action).
+  app:
+    image: ghcr.io/netbirdio/netbird:0.85.0
+    restart: on-failure
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - SYS_ADMIN
+      - SYS_RESOURCE
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      NB_DISABLE_DNS: "true"
+      NB_LOG_FILE: console
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        # Register with a setup key if the file exists (put it there once, then restart the app).
+        if [ -s /var/lib/netbird/setup-key ]; then
+          export NB_SETUP_KEY_FILE=/var/lib/netbird/setup-key
+        fi
+        # Write "netbird status" to the app page every 15 seconds.
+        while true; do
+          {
+            echo '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="15"><title>NetBird</title><pre>'
+            netbird status 2>&1 | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+            echo '</pre>'
+          } > /www/index.tmp && mv -f /www/index.tmp /www/index.html
+          sleep 15
+        done &
+        # Start NetBird with the image's own entrypoint.
+        exec /usr/local/bin/netbird-entrypoint.sh
+    volumes:
+      - ${APP_DATA_DIR}/data/netbird:/var/lib/netbird
+      - ${APP_DATA_DIR}/data/www:/www
+
+  # Serves the status page. Same nginx image as Umbrel's official NetBird app.
+  web:
+    image: nginx:1.30.7-alpine@sha256:bef154735288bc38d99fac41ae63730684bcc661503673a04a0f9bc526ba8598
+    restart: on-failure
+    volumes:
+      - ${APP_DATA_DIR}/data/www:/usr/share/nginx/html:ro

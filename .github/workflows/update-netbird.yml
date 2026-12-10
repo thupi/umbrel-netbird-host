@@ -1,0 +1,52 @@
+name: Update NetBird
+
+# Run from the Actions tab: "Update NetBird" -> "Run workflow".
+# Leave the version empty to use the latest NetBird release.
+# It pins the image to its exact digest and bumps the app version, so Umbrel offers the update.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "NetBird version, e.g. 0.85.0 (empty = latest release)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Update version and image digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          v="${INPUT_VERSION#v}"
+          if [ -z "$v" ]; then
+            v="$(gh release view --repo netbirdio/netbird --json tagName -q .tagName)"
+            v="${v#v}"
+          fi
+          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Not a valid version: $v"; exit 1
+          fi
+
+          digest="$(docker buildx imagetools inspect "ghcr.io/netbirdio/netbird:$v" | awk '/^Digest:/ {print $2; exit}')"
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "Could not find image ghcr.io/netbirdio/netbird:$v"; exit 1
+          fi
+
+          bash update.sh "$v" "$digest"
+
+          if git diff --quiet; then
+            echo "Already on NetBird $v"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "NetBird $v"
+          git push
