@@ -36,7 +36,11 @@ jobs:
             echo "Not a valid version: $v"; exit 1
           fi
 
-          digest="$(docker buildx imagetools inspect "ghcr.io/netbirdio/netbird:$v" | awk '/^Digest:/ {print $2; exit}')"
+          ref="ghcr.io/netbirdio/netbird:$v"
+          if ! out="$(docker buildx imagetools inspect "$ref" 2>&1)"; then
+            echo "Could not look up $ref:"; echo "$out"; exit 1
+          fi
+          digest="$(awk '/^Digest:/ && !d {d=$2} END {print d}' <<<"$out")"
           if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
             echo "Could not find image ghcr.io/netbirdio/netbird:$v"; exit 1
           fi
